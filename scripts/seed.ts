@@ -1,10 +1,25 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 
-// Load .env.local
-dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
+try {
+  const envPath = path.resolve(process.cwd(), '.env.local');
+  if (fs.existsSync(envPath)) {
+    const envConfig = fs.readFileSync(envPath, 'utf8');
+    for (const line of envConfig.split('\n')) {
+      const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
+      if (match) {
+        const key = match[1];
+        let value = match[2] || '';
+        if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+        if (!process.env[key]) process.env[key] = value.trim();
+      }
+    }
+  }
+} catch {
+  // Ignore env read errors
+}
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
